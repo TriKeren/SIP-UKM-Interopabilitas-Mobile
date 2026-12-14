@@ -16,7 +16,51 @@ class Ukm {
     this.description,
     this.divisions, {
     required this.recruiting,
+    this.vision,
+    this.mission,
+    this.contactEmail,
+    this.contactNumber,
   });
+
+  factory Ukm.fromJson(
+    Map<String, dynamic> json, {
+    List<String> divisions = const [],
+  }) {
+    final id = int.tryParse('${json['id']}');
+    final name = json['nama'];
+    if (id == null || name is! String || name.trim().isEmpty) {
+      throw const FormatException('Data UKM tidak memuat ID atau nama.');
+    }
+
+    String? field(String key) {
+      final value = json[key];
+      if (value is String && value.trim().isNotEmpty) return value.trim();
+      return null;
+    }
+
+    final now = DateTime.now();
+    final opens = DateTime.tryParse(
+      field('pendaftaran_anggota_dibuka_pada') ?? '',
+    );
+    final closes = DateTime.tryParse(
+      field('pendaftaran_anggota_ditutup_pada') ?? '',
+    );
+    return Ukm(
+      id,
+      name,
+      '',
+      field('deskripsi') ?? 'Deskripsi belum tersedia.',
+      List.unmodifiable(divisions),
+      recruiting:
+          json['status_pendaftaran_anggota'] == 'dibuka' &&
+          (opens == null || !now.isBefore(opens)) &&
+          (closes == null || !now.isAfter(closes)),
+      vision: field('visi'),
+      mission: field('misi'),
+      contactEmail: field('email_kontak'),
+      contactNumber: field('nomor_kontak'),
+    );
+  }
 
   final int id;
   final String name;
@@ -24,6 +68,10 @@ class Ukm {
   final String description;
   final List<String> divisions;
   final bool recruiting;
+  final String? vision;
+  final String? mission;
+  final String? contactEmail;
+  final String? contactNumber;
 }
 
 class Activity {

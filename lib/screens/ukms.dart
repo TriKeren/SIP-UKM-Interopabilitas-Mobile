@@ -84,7 +84,8 @@ class _UkmsPageState extends State<UkmsPage> {
             ),
             if (results.isEmpty)
               const EmptyPanel(Icons.search_off, 'Tidak ada UKM yang sesuai.'),
-            for (final ukm in results) UkmCard(data: data, ukm: ukm),
+            for (final ukm in results)
+              UkmCard(ukm: ukm, onTap: () => openUkm(context, data, ukm)),
           ],
         );
       },
@@ -93,13 +94,13 @@ class _UkmsPageState extends State<UkmsPage> {
 }
 
 class UkmCard extends StatelessWidget {
-  const UkmCard({super.key, required this.data, required this.ukm});
-  final DemoData data;
+  const UkmCard({super.key, required this.onTap, required this.ukm});
+  final VoidCallback onTap;
   final Ukm ukm;
 
   @override
   Widget build(BuildContext context) => Panel(
-    onTap: () => openUkm(context, data, ukm),
+    onTap: onTap,
     child: Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -116,11 +117,13 @@ class UkmCard extends StatelessWidget {
                   fontWeight: FontWeight.w800,
                 ),
               ),
-              const SizedBox(height: 3),
-              Text(
-                ukm.category,
-                style: const TextStyle(color: muted, fontSize: 13),
-              ),
+              if (ukm.category.isNotEmpty) ...[
+                const SizedBox(height: 3),
+                Text(
+                  ukm.category,
+                  style: const TextStyle(color: muted, fontSize: 13),
+                ),
+              ],
               const SizedBox(height: 8),
               StatusBadge(
                 ukm.recruiting ? 'Penerimaan dibuka' : 'Penerimaan ditutup',

@@ -1,12 +1,23 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../demo_data.dart';
 import '../ui.dart';
+import '../services/api_client.dart';
 import 'ukms.dart';
 
 class SignInPage extends StatefulWidget {
-  const SignInPage({super.key, required this.data, required this.onSignIn});
-  final DemoData data;
+  const SignInPage({
+    super.key,
+    required this.signIn,
+    required this.onSignIn,
+    required this.demoMode,
+    this.initialError,
+  });
+  final FutureOr<Student> Function(String email, String password) signIn;
+  final bool demoMode;
+  final String? initialError;
   final ValueChanged<Student> onSignIn;
 
   @override
@@ -18,7 +29,8 @@ class _SignInPageState extends State<SignInPage> {
   final email = TextEditingController();
   final password = TextEditingController();
   bool reveal = false;
-  String? error;
+  late String? error = widget.initialError;
+  bool submitting = false;
 
   @override
   void dispose() {
@@ -27,14 +39,22 @@ class _SignInPageState extends State<SignInPage> {
     super.dispose();
   }
 
-  void submit() {
-    if (!form.currentState!.validate()) return;
-    final student = widget.data.signIn(email.text, password.text);
-    if (student == null) {
-      setState(() => error = 'Email atau kata sandi demo salah.');
-      return;
+  Future<void> submit() async {
+    if (submitting || !form.currentState!.validate()) return;
+    setState(() {
+      submitting = true;
+      error = null;
+    });
+    try {
+      final student = await widget.signIn(email.text, password.text);
+      if (mounted) widget.onSignIn(student);
+    } on ApiException catch (failure) {
+      if (mounted) setState(() => error = failure.message);
+    } catch (_) {
+      if (mounted) setState(() => error = 'Login gagal. Coba lagi.');
+    } finally {
+      if (mounted) setState(() => submitting = false);
     }
-    widget.onSignIn(student);
   }
 
   @override
@@ -54,9 +74,11 @@ class _SignInPageState extends State<SignInPage> {
                     subtitle:
                         'Jelajahi UKM, ikuti kegiatan, dan buka tiketmu dalam satu aplikasi.',
                   ),
-                  const PageHeading(
+                  PageHeading(
                     'Masuk',
-                    'Akses portal mahasiswa dengan akun demo.',
+                    widget.demoMode
+                        ? 'Akses portal mahasiswa dengan akun demo.'
+                        : 'Masuk dengan email dan kata sandi akun mahasiswa SIP UKM.',
                   ),
                   TextFormField(
                     controller: email,
@@ -97,16 +119,20 @@ class _SignInPageState extends State<SignInPage> {
                   ),
                   if (error != null)
                     Text(error!, style: const TextStyle(color: red)),
-                  FilledButton(onPressed: submit, child: const Text('Masuk')),
-                  OutlinedButton.icon(
-                    onPressed: () {
-                      email.text = DemoData.student.email;
-                      password.text = DemoData.password;
-                      setState(() => error = null);
-                    },
-                    icon: const Icon(Icons.auto_fix_high_outlined),
-                    label: const Text('Isi akun demo'),
+                  FilledButton(
+                    onPressed: submitting ? null : submit,
+                    child: Text(submitting ? 'Sedang masuk…' : 'Masuk'),
                   ),
+                  if (widget.demoMode)
+                    OutlinedButton.icon(
+                      onPressed: () {
+                        email.text = DemoData.student.email;
+                        password.text = DemoData.password;
+                        setState(() => error = null);
+                      },
+                      icon: const Icon(Icons.auto_fix_high_outlined),
+                      label: const Text('Isi akun demo'),
+                    ),
                 ],
               ),
             ),
@@ -120,13 +146,15 @@ class _SignInPageState extends State<SignInPage> {
 class AccountPage extends StatelessWidget {
   const AccountPage({
     super.key,
-    required this.data,
+    this.data,
     required this.student,
     required this.onSignOut,
+    this.onApplications,
   });
-  final DemoData data;
+  final DemoData? data;
   final Student student;
   final VoidCallback onSignOut;
+  final VoidCallback? onApplications;
 
   @override
   Widget build(BuildContext context) => PageBody(
@@ -168,28 +196,30 @@ class AccountPage extends StatelessWidget {
           ],
         ),
       ),
-      Panel(
-        onTap: () => openApplications(context, data),
-        child: const Row(
-          children: [
-            IconTile(Icons.history),
-            SizedBox(width: 12),
-            Expanded(
-              child: Text(
-                'Riwayat pengajuan UKM',
-                style: TextStyle(fontWeight: FontWeight.w700),
+      if (data != null || onApplications != null)
+        Panel(
+          onTap: onApplications ?? () => openApplications(context, data!),
+          child: const Row(
+            children: [
+              IconTile(Icons.history),
+              SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  'Riwayat pengajuan UKM',
+                  style: TextStyle(fontWeight: FontWeight.w700),
+                ),
               ),
-            ),
-            Icon(Icons.chevron_right_rounded, color: muted),
-          ],
+              Icon(Icons.chevron_right_rounded, color: muted),
+            ],
+          ),
         ),
-      ),
-      const Panel(
-        child: MetaLine(
-          Icons.info_outline,
-          'Mode demo. Perubahan berlaku selama aplikasi berjalan.',
+      if (data != null)
+        const Panel(
+          child: MetaLine(
+            Icons.info_outline,
+            'Mode demo. Perubahan berlaku selama aplikasi berjalan.',
+          ),
         ),
-      ),
       OutlinedButton.icon(
         onPressed: () async {
           final logout = await confirm(

@@ -4,10 +4,17 @@ import 'demo_data.dart';
 import 'screens/account.dart';
 import 'screens/activities.dart';
 import 'screens/tickets.dart';
+import 'screens/api_student.dart';
+import 'services/api_client.dart';
 import 'screens/ukms.dart';
 import 'ui.dart';
 
-void main() => runApp(const SipUkmApp());
+void main() {
+  const baseUrl = String.fromEnvironment('API_BASE_URL');
+  runApp(
+    baseUrl.isEmpty ? const SipUkmApp() : const ApiStudentApp(baseUrl: baseUrl),
+  );
+}
 
 class SipUkmApp extends StatefulWidget {
   const SipUkmApp({super.key});
@@ -33,7 +40,10 @@ class _SipUkmAppState extends State<SipUkmApp> {
     theme: studentTheme(),
     home: student == null
         ? SignInPage(
-            data: data,
+            demoMode: true,
+            signIn: (email, password) =>
+                data.signIn(email, password) ??
+                (throw const ApiException('Email atau kata sandi demo salah.')),
             onSignIn: (user) => setState(() => student = user),
           )
         : StudentShell(
@@ -213,7 +223,8 @@ class Dashboard extends StatelessWidget {
             action: 'Lihat semua',
             onAction: () => onNavigate(1),
           ),
-          for (final ukm in data.ukms.take(2)) UkmCard(data: data, ukm: ukm),
+          for (final ukm in data.ukms.take(2))
+            UkmCard(ukm: ukm, onTap: () => openUkm(context, data, ukm)),
         ],
       );
     },

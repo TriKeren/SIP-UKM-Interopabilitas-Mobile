@@ -1,15 +1,18 @@
 name: sip_ukm_mahasiswa
-description: Aplikasi demonstrasi SIP UKM Poliwangi untuk mahasiswa.
+description: Aplikasi SIP UKM Poliwangi untuk mahasiswa.
 publish_to: none
 version: 1.0.0+1
 
 environment:
-  sdk: ^3.8.0
+  sdk: ^3.11.0
+  flutter: ">=3.41.0"
 
 dependencies:
   flutter:
     sdk: flutter
   qr_flutter: ^4.1.0
+  http: ^1.5.0
+  flutter_secure_storage: ^10.0.0
 
 dev_dependencies:
   flutter_test:
